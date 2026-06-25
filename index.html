@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Workshop: Dein persönlicher Reiseplaner-Agent</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --cp-bg: #f7f4ef;
+    --cp-bg-elevated: #fcfbf8;
+    --cp-surface: #ffffff;
+    --cp-surface-soft: #f5f5f5;
+    --cp-border: #dedede;
+    --cp-border-strong: #919191;
+    --cp-text: #242424;
+    --cp-text-muted: #5c5c5c;
+    --cp-text-soft: #6f6f6f;
+    --cp-accent: #0f6cbd;
+    --cp-accent-hover: #115ea3;
+    --cp-accent-soft: rgba(15, 108, 189, 0.08);
+    --cp-accent-fg: #ffffff;
+    --cp-success: #16a34a;
+    --cp-danger: #dc2626;
+    --cp-warning: #f59e0b;
+    --cp-link: #0078d4;
+    --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+    --cp-overlay: rgba(255, 255, 255, 0.8);
+    --cp-panel: rgba(255, 255, 255, 0.86);
+    --cp-panel-strong: rgba(255, 255, 255, 0.96);
+    --cp-sheen: rgba(255, 255, 255, 0.55);
+    --cp-highlight: rgba(15, 108, 189, 0.12);
+    --cp-copilot: linear-gradient(120deg, #18b7e0 0%, #6e5be6 50%, #e3559a 100%);
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --cp-bg: #3d3b3a;
+    --cp-bg-elevated: #343231;
+    --cp-surface: #292929;
+    --cp-surface-soft: #2e2e2e;
+    --cp-border: #474747;
+    --cp-border-strong: #5f5f5f;
+    --cp-text: #dedede;
+    --cp-text-muted: #919191;
+    --cp-text-soft: #b0b0b0;
+    --cp-accent: #4da6ff;
+    --cp-accent-hover: #6cb4ff;
+    --cp-accent-soft: rgba(77, 166, 255, 0.14);
+    --cp-accent-fg: #1a1a1a;
+    --cp-success: #4ade80;
+    --cp-danger: #f87171;
+    --cp-warning: #fbbf24;
+    --cp-link: #4da6ff;
+    --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+    --cp-overlay: rgba(41, 41, 41, 0.88);
+    --cp-panel: rgba(41, 41, 41, 0.72);
+    --cp-panel-strong: rgba(41, 41, 41, 0.96);
+    --cp-sheen: rgba(255, 255, 255, 0.04);
+    --cp-highlight: rgba(77, 166, 255, 0.12);
+    --cp-copilot: linear-gradient(120deg, #2bd0f0 0%, #8a7bf0 50%, #f06aa8 100%);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--cp-bg);
+    color: var(--cp-text);
+    font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ---------- Header ---------- */
+  header.hero {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 360px at 88% -30%, rgba(110, 91, 230, 0.10), transparent 60%),
+      radial-gradient(720px 320px at 10% -40%, rgba(24, 183, 224, 0.10), transparent 60%),
+      var(--cp-bg-elevated);
+    border-bottom: 1px solid var(--cp-border);
+  }
+  header.hero::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: var(--cp-copilot);
+  }
+  .hero-art {
+    position: absolute; top: 0; right: 0; width: 60%; height: 100%;
+    z-index: 0; pointer-events: none; opacity: 0.85;
+    -webkit-mask-image: linear-gradient(to left, #000 32%, transparent 92%);
+            mask-image: linear-gradient(to left, #000 32%, transparent 92%);
+  }
+  .hero-art svg { width: 100%; height: 100%; display: block; }
+  .hero-inner { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 36px 24px 34px; }
+  .brandbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 18px; font-size: 0.86rem;
+  }
+  .brand-ms { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--cp-text); }
+  .brand-ms svg { display: block; }
+  .brand-sep { width: 1px; height: 15px; background: var(--cp-border-strong); }
+  .brand-event { color: var(--cp-text-soft); font-weight: 500; }
+  .brand-copilot {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 13px; border-radius: 999px; font-weight: 600; color: var(--cp-text);
+    background: var(--cp-surface); border: 1px solid var(--cp-border);
+  }
+  .cop-mark {
+    width: 15px; height: 15px; border-radius: 5px; flex: none;
+    background: var(--cp-copilot); box-shadow: 0 1px 3px rgba(110, 91, 230, 0.35);
+  }
+  h1 { font-size: 2.1rem; line-height: 1.15; margin: 18px 0 8px; letter-spacing: -0.01em; }
+  .hero p.lead { font-size: 1.06rem; color: var(--cp-text-muted); margin: 0; max-width: 60ch; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 22px; font-size: 0.9rem; color: var(--cp-text-soft); }
+  .meta-row span { display: inline-flex; align-items: center; gap: 7px; }
+
+  /* ---------- Sections ---------- */
+  section { margin-top: 38px; }
+  h2 { font-size: 1.35rem; margin: 0 0 14px; display: flex; align-items: center; gap: 11px; }
+  h2 .num {
+    flex: none; width: 32px; height: 32px; border-radius: 9px;
+    background: var(--cp-copilot); color: #ffffff;
+    font-size: 0.95rem; font-weight: 700; display: grid; place-items: center;
+  }
+  h3 { font-size: 1.02rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+
+  .card {
+    background: var(--cp-surface); border: 1px solid var(--cp-border);
+    border-radius: 16px; padding: 22px 24px;
+    box-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14);
+  }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mini { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 12px; padding: 16px 16px; }
+  .mini .ico { font-size: 1.4rem; }
+  .mini h3 { margin: 8px 0 4px; }
+  .mini p { font-size: 0.9rem; color: var(--cp-text-muted); margin: 0; }
+
+  ul.tight { margin: 6px 0 0; padding-left: 20px; }
+  ul.tight li { margin-bottom: 5px; }
+
+  /* ---------- Callout ---------- */
+  .callout {
+    border-left: 4px solid var(--cp-accent); background: var(--cp-accent-soft);
+    border-radius: 0 12px 12px 0; padding: 13px 16px; margin: 14px 0; font-size: 0.92rem;
+  }
+  .callout .tag {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 700;
+    color: var(--cp-accent); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .callout p { margin: 4px 0 0; color: var(--cp-text); }
+
+  .tipbox {
+    background: var(--cp-surface-soft); border: 1px dashed var(--cp-border-strong);
+    border-radius: 12px; padding: 14px 16px; font-size: 0.9rem; color: var(--cp-text-muted); margin-top: 14px;
+  }
+
+  /* ---------- Prompt boxes with toolbar header (no overlap) ---------- */
+  .promptbox {
+    background: var(--cp-bg-elevated); border: 1px solid var(--cp-border);
+    border-radius: 12px; margin-top: 12px; overflow: hidden;
+  }
+  .pbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px 9px 16px; background: var(--cp-surface-soft);
+    border-bottom: 1px solid var(--cp-border);
+  }
+  .pbar-bottom { border-bottom: none; border-top: 1px solid var(--cp-border); }
+  .pbar-title { font-size: 0.82rem; font-weight: 600; color: var(--cp-text-soft); letter-spacing: 0.02em; }
+  .promptbox pre {
+    margin: 0; padding: 16px 18px; white-space: pre-wrap;
+    font-family: Consolas, "Courier New", Courier, monospace;
+    font-size: 0.86rem; line-height: 1.55; color: var(--cp-text);
+    -webkit-user-select: text; user-select: text;
+  }
+  .copybtn {
+    background: var(--cp-accent); color: var(--cp-accent-fg); border: none;
+    border-radius: 8px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: background 0.15s ease; white-space: nowrap;
+    -webkit-user-select: none; user-select: none;
+  }
+  .copybtn:hover { background: var(--cp-accent-hover); }
+  .copybtn.done { background: var(--cp-success); }
+  .copybtn.fail, .srcbtn.fail { background: var(--cp-warning); color: #1a1a1a; border-color: var(--cp-warning); }
+
+  /* editable placeholders – highlighted in accent */
+  .ph { color: var(--cp-accent); font-weight: 700; }
+
+  /* ---------- Interactive preference builder ---------- */
+  details.config {
+    margin-top: 16px; border: 1px solid var(--cp-border); border-radius: 12px;
+    background: var(--cp-surface); overflow: hidden;
+  }
+  details.config > summary {
+    list-style: none; cursor: pointer; padding: 13px 18px; font-weight: 600;
+    font-size: 1.02rem; display: flex; align-items: center; gap: 10px;
+    background: var(--cp-accent-soft); color: var(--cp-text); user-select: none;
+  }
+  details.config > summary::-webkit-details-marker { display: none; }
+  details.config > summary::before {
+    content: "\25B8"; color: var(--cp-accent); font-size: 0.9rem; flex: none;
+  }
+  details.config[open] > summary::before { content: "\25BE"; }
+  details.config > summary .sumhint { font-weight: 400; font-size: 0.8rem; color: var(--cp-text-soft); }
+  .config-body { padding: 16px 18px 18px; }
+
+  .builder { margin-top: 2px; }
+  .catrow { display: flex; align-items: center; gap: 14px; margin-bottom: 9px; }
+  .catlabel { flex: none; width: 116px; font-weight: 600; font-size: 0.88rem; display: flex; flex-direction: column; }
+  .catlabel .hint { font-weight: 400; font-size: 0.7rem; color: var(--cp-text-soft); }
+  .chips { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; flex: 1; overflow-x: auto; padding-bottom: 2px; }
+  .chip {
+    flex: none; white-space: nowrap;
+    border: 1px solid var(--cp-border-strong); background: var(--cp-surface);
+    color: var(--cp-text); border-radius: 999px; padding: 4px 11px;
+    font-size: 0.82rem; cursor: pointer; font-family: inherit; transition: all 0.12s ease;
+  }
+  .chip:hover { border-color: var(--cp-accent); }
+  .chip.on { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
+  .chip .x { margin-left: 6px; opacity: 0.85; font-weight: 700; }
+  .addwrap { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+  .addwrap input {
+    border: 1px dashed var(--cp-border-strong); background: var(--cp-bg-elevated); color: var(--cp-text);
+    border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; font-family: inherit; width: 120px;
+  }
+  .addwrap input:focus { outline: none; border-color: var(--cp-accent); border-style: solid; }
+  .addbtn {
+    border: 1px solid var(--cp-border-strong); background: var(--cp-surface); color: var(--cp-accent);
+    border-radius: 999px; width: 28px; height: 28px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; line-height: 1; flex: none;
+  }
+  .addbtn:hover { border-color: var(--cp-accent); background: var(--cp-accent-soft); }
+
+  .livehead {
+    display: flex; align-items: center; gap: 8px; margin: 22px 0 0;
+    font-size: 0.92rem; font-weight: 600; color: var(--cp-text);
+  }
+  .livehead .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--cp-success); }
+
+  /* Starter prompts */
+  .starter { border: 1px solid var(--cp-border); border-radius: 12px; overflow: hidden; margin-top: 12px; }
+  .starter .item { border-top: 1px solid var(--cp-border); }
+  .starter .item:first-child { border-top: none; }
+  .starter .ihead {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 12px 6px 16px;
+  }
+  .starter .ihead h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 0.98rem; }
+  .starter .prow {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 0 12px 14px 16px;
+  }
+  .starter .ptext {
+    font-family: Consolas, "Courier New", Courier, monospace; font-size: 0.84rem;
+    color: var(--cp-text-muted); flex: 1;
+  }
+  .copybtn.small { padding: 4px 11px; font-size: 0.75rem; }
+
+  /* sources */
+  .source { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--cp-border); align-items: center; }
+  .source:first-child { border-top: none; }
+  .source .sinfo { flex: 1; min-width: 0; }
+  .source .url { font-family: Consolas, "Courier New", Courier, monospace; font-size: 0.82rem; color: var(--cp-accent); word-break: break-all; }
+  .source .desc { font-size: 0.88rem; color: var(--cp-text-muted); margin-top: 2px; }
+  .source .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cp-accent); align-self: flex-start; margin-top: 6px; }
+  .openbtn, .srcbtn {
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--cp-border-strong); background: var(--cp-surface);
+    color: var(--cp-accent); border-radius: 8px; padding: 5px 11px;
+    font-size: 0.78rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+    cursor: pointer; font-family: inherit; transition: all 0.12s ease;
+  }
+  .openbtn:hover, .srcbtn:hover { border-color: var(--cp-accent); background: var(--cp-accent-soft); }
+  .srcbtn.done { color: var(--cp-success); border-color: var(--cp-success); background: var(--cp-accent-soft); }
+
+  a { color: var(--cp-link); }
+
+  footer {
+    margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--cp-border);
+    font-size: 0.85rem; color: var(--cp-text-soft); text-align: center;
+  }
+
+  @media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }
+  @media print {
+    .copybtn, .addbtn, .addwrap input, .srcbtn { display: none; }
+    body { background: #fff; }
+    .card, .mini, .starter, .promptbox { box-shadow: none; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="haG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#18b7e0"/>
+          <stop offset=".5" stop-color="#6e5be6"/>
+          <stop offset="1" stop-color="#e3559a"/>
+        </linearGradient>
+      </defs>
+      <g stroke="url(#haG)" stroke-width="1.3" opacity=".5" fill="none">
+        <path d="M150 70 L250 130 L210 240 M250 130 L330 80 L360 190 L250 130 M330 80 L440 130 L470 250 M440 130 L545 90 M360 190 L470 250 M210 240 L400 280 L470 250 M400 280 L360 190 M545 90 L590 200 L470 250 M250 40 L330 80"/>
+      </g>
+      <g fill="url(#haG)">
+        <circle cx="150" cy="70" r="4.5"/>
+        <circle cx="250" cy="130" r="6"/>
+        <circle cx="210" cy="240" r="4.5"/>
+        <circle cx="330" cy="80" r="5"/>
+        <circle cx="360" cy="190" r="6"/>
+        <circle cx="440" cy="130" r="5"/>
+        <circle cx="470" cy="250" r="6"/>
+        <circle cx="545" cy="90" r="4.5"/>
+        <circle cx="590" cy="200" r="4.5"/>
+        <circle cx="400" cy="280" r="4.5"/>
+        <circle cx="250" cy="40" r="3.5"/>
+      </g>
+      <g fill="url(#haG)" opacity=".95">
+        <path d="M505 148 c3 11 9 17 20 20 c-11 3 -17 9 -20 20 c-3 -11 -9 -17 -20 -20 c11 -3 17 -9 20 -20Z"/>
+        <path d="M298 232 c2 7 6 11 13 13 c-7 2 -11 6 -13 13 c-2 -7 -6 -11 -13 -13 c7 -2 11 -6 13 -13Z"/>
+      </g>
+    </svg>
+  </div>
+  <div class="hero-inner">
+    <div class="brandbar">
+      <span class="brand-ms">
+        <svg width="17" height="17" viewBox="0 0 23 23" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#F25022"/><rect x="12" y="1" width="10" height="10" fill="#7FBA00"/><rect x="1" y="12" width="10" height="10" fill="#00A4EF"/><rect x="12" y="12" width="10" height="10" fill="#FFB900"/></svg>
+        Microsoft
+      </span>
+      <span class="brand-sep"></span>
+      <span class="brand-event">Nacht der Technik</span>
+      <span class="brand-copilot"><span class="cop-mark"></span> Microsoft 365 Copilot</span>
+    </div>
+    <h1>Dein persönlicher Reiseplaner-Agent</h1>
+    <p class="lead">In ~20 Minuten baust du dir mit Microsoft 365 Copilot deinen eigenen KI-Agenten, der dir eine Reise plant – vom ersten Ziel bis zur fertigen Packliste. Und ganz nebenbei lernst du, wie KI-Agenten funktionieren.</p>
+    <div class="meta-row">
+      <span>🕒 ca. 20 Minuten</span>
+      <span>🤖 Microsoft 365 Copilot</span>
+      <span>🎯 Privat &amp; Arbeitswelt</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Intro -->
+  <section>
+    <div class="card">
+      <h3>Was ist ein KI-Agent?</h3>
+      <p style="margin-bottom:16px;color:var(--cp-text-muted)">Ein KI-Agent ist eine KI, die du für <strong>eine bestimmte Aufgabe</strong> einrichtest. Du gibst ihr eine Rolle, ein paar Regeln und gute Informationsquellen – und schon hast du einen spezialisierten Helfer, den du immer wieder verwenden kannst. Heute bauen wir einen <strong>Reiseplaner</strong>.</p>
+      <p style="margin:0 0 10px;font-weight:600">Drei Dinge brauchst du dafür:</p>
+      <div class="grid3">
+        <div class="mini">
+          <div class="ico">📝</div>
+          <h3>Anweisung</h3>
+          <p>Wer ist der Agent, wie soll er sich verhalten, was ist dein Ziel?</p>
+        </div>
+        <div class="mini">
+          <div class="ico">📚</div>
+          <h3>Quellen</h3>
+          <p>Vertrauenswürdige Webseiten, aus denen er sein Wissen zieht.</p>
+        </div>
+        <div class="mini">
+          <div class="ico">⚡</div>
+          <h3>Starter-Prompts</h3>
+          <p>Vorgefertigte Befehle auf Knopfdruck – kein Tippen nötig.</p>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <span class="tag">💼 Auch im Job</span>
+      <p>Eine Reise plant man nicht nur privat: Team-Offsite, Kundenbesuch oder Messereise – dasselbe Prinzip hilft dir auch bei der Arbeit. Wir geben dir an den passenden Stellen kleine Hinweise dazu.</p>
+    </div>
+  </section>
+
+  <!-- Step 1 -->
+  <section>
+    <h2><span class="num">1</span> Agenten erstellen</h2>
+    <div class="card">
+      <ul class="tight">
+        <li>Öffne den <strong>Microsoft 365 Copilot</strong> (<a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener noreferrer">m365.cloud.microsoft/chat</a>).</li>
+        <li>Wähle <strong>„Agenten erstellen"</strong> und dann <strong>„Zur Konfiguration wechseln"</strong>, damit wir alles selbst einstellen können.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Step 2 -->
+  <section>
+    <h2><span class="num">2</span> Grundeinstellung &amp; Anweisung</h2>
+    <div class="card">
+      <p>Gib deinem Agenten einen <strong>Namen</strong> (z. B. „Mein Reiseplaner") und eine kurze <strong>Beschreibung</strong>. Lies dir zuerst die <strong>Anweisung</strong> durch. Zum Anpassen klappst du darunter den <strong>Konfig-Bereich</strong> auf und wählst deine Vorlieben – <span class="ph">die farbig markierten Stellen</span> aktualisieren sich automatisch. Dann auf <strong>Kopieren</strong> (oben oder unten an der Anweisung) und ins Feld „Anweisungen" einfügen.</p>
+
+      <div class="livehead"><span class="pulse"></span> Deine fertige Anweisung (aktualisiert sich automatisch):</div>
+      <div class="promptbox">
+        <div class="pbar">
+          <span class="pbar-title">Anweisung für den Agenten</span>
+          <button class="copybtn" id="copyPrompt">Kopieren</button>
+        </div>
+        <pre id="promptPreview"></pre>
+        <div class="pbar pbar-bottom">
+          <span class="pbar-title">Passt? Dann hier kopieren →</span>
+          <button class="copybtn" id="copyPromptBottom">Kopieren</button>
+        </div>
+      </div>
+
+      <!-- Interactive builder (collapsible) -->
+      <details class="config">
+        <summary>👉 Stell deinen Agenten auf DICH ein <span class="sumhint">(aufklappen zum Anpassen)</span></summary>
+        <div class="config-body">
+          <p style="margin:0 0 10px;color:var(--cp-text-muted);font-size:0.92rem">Klick an, was zu dir passt (mehrfach möglich). Fehlt etwas? Eigenen Eintrag tippen und mit <strong>+</strong> hinzufügen. Mit erneutem Klick wieder abwählen. Die Anweisung oben passt sich sofort an.</p>
+          <div class="builder" id="builder"><!-- categories injected by JS --></div>
+        </div>
+      </details>
+
+      <div class="callout">
+        <span class="tag">💼 Auch im Job</span>
+        <p>Planst du ein <strong>Team-Event</strong> oder eine <strong>Kundenreise</strong>? Ergänze über das Eingabefeld eigene Punkte wie <em>„Barrierefreiheit", „Anreise des ganzen Teams", „Konferenzraum für 12 Personen"</em> oder <em>„Kostenrahmen 150&nbsp;€ pro Person"</em>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3 -->
+  <section>
+    <h2><span class="num">3</span> Quellen hinzufügen</h2>
+    <div class="card">
+      <p>Quellen sind Webseiten, aus denen dein Agent verlässliche Infos zieht. Füge sie im Agenten hinzu und bestätige jede mit <strong>ENTER</strong>. Schalte danach die <strong>Websuche aus</strong>, damit nur diese Quellen verwendet werden. Hier ein guter Startsatz:</p>
+      <div class="source">
+        <span class="dot"></span>
+        <div class="sinfo">
+          <div class="url">auswaertiges-amt.de/de/ReiseUndSicherheit</div>
+          <div class="desc">Offizielle Reise- &amp; Sicherheitshinweise, Einreisebestimmungen – seriös und aktuell.</div>
+        </div>
+        <a class="openbtn" href="https://www.auswaertiges-amt.de/de/ReiseUndSicherheit" target="_blank" rel="noopener noreferrer">↗ Öffnen</a>
+        <button class="srcbtn" data-url="https://www.auswaertiges-amt.de/de/ReiseUndSicherheit">⧉ URL</button>
+      </div>
+      <div class="source">
+        <span class="dot"></span>
+        <div class="sinfo">
+          <div class="url">adac.de/reise-freizeit</div>
+          <div class="desc">Reisetipps, Reiseziele, Maut- und Verkehrsinfos für die Anreise.</div>
+        </div>
+        <a class="openbtn" href="https://www.adac.de/reise-freizeit/" target="_blank" rel="noopener noreferrer">↗ Öffnen</a>
+        <button class="srcbtn" data-url="https://www.adac.de/reise-freizeit/">⧉ URL</button>
+      </div>
+      <div class="source">
+        <span class="dot"></span>
+        <div class="sinfo">
+          <div class="url">geo.de/reisen</div>
+          <div class="desc">Inspiration, Reportagen und konkrete Reisetipps zu Zielen weltweit.</div>
+        </div>
+        <a class="openbtn" href="https://www.geo.de/reisen/" target="_blank" rel="noopener noreferrer">↗ Öffnen</a>
+        <button class="srcbtn" data-url="https://www.geo.de/reisen/">⧉ URL</button>
+      </div>
+      <div class="source">
+        <span class="dot"></span>
+        <div class="sinfo">
+          <div class="url">komoot.com</div>
+          <div class="desc">Touren zum Wandern &amp; Radfahren – perfekt für Aktivitäten vor Ort.</div>
+        </div>
+        <a class="openbtn" href="https://www.komoot.com/" target="_blank" rel="noopener noreferrer">↗ Öffnen</a>
+        <button class="srcbtn" data-url="https://www.komoot.com/">⧉ URL</button>
+      </div>
+
+      <div class="tipbox">💡 <strong>Tipp:</strong> Du kennst keine guten Seiten? Lass dir von Copilot welche vorschlagen, prüfe sie kurz und nimm nur die, die wirklich passen. Je besser die Quellen, desto besser dein Agent.</div>
+
+      <div class="callout">
+        <span class="tag">💼 Auch im Job</span>
+        <p>Im Arbeitskontext kannst du als Quellen z. B. eure <strong>interne Reiserichtlinie</strong>, freigegebene Hotel-Rahmenverträge oder das Buchungsportal eures Unternehmens hinterlegen – dann plant der Agent garantiert regelkonform.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 4 -->
+  <section>
+    <h2><span class="num">4</span> Starter-Prompts anlegen</h2>
+    <div class="card">
+      <p style="margin-bottom:4px">Starter-Prompts sind Knöpfe für deine häufigsten Befehle. Lege diese vier an (die <span class="ph">farbigen Stellen</span> füllst du beim Klick aus):</p>
+      <div class="starter">
+        <div class="item">
+          <div class="ihead">
+            <h3>🧭 <span id="sp1t">Reiseziel finden</span></h3>
+            <button class="copybtn small" data-copy="sp1t">Titel kopieren</button>
+          </div>
+          <div class="prow">
+            <div class="ptext" id="sp1">Schlage mir 3 passende Reiseziele vor für: Zeitraum <span class="ph">…</span>, Dauer <span class="ph">…</span>, Budget <span class="ph">…</span>, gemeinsam mit <span class="ph">…</span> . Begründe jede Empfehlung kurz.</div>
+            <button class="copybtn small" data-copy="sp1">Text kopieren</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="ihead">
+            <h3>🗺️ <span id="sp2t">Reiseplan erstellen</span></h3>
+            <button class="copybtn small" data-copy="sp2t">Titel kopieren</button>
+          </div>
+          <div class="prow">
+            <div class="ptext" id="sp2">Erstelle einen Tag-für-Tag-Plan für <span class="ph">…</span> vom <span class="ph">…</span> bis <span class="ph">…</span> . Achte auf kurze Wege und realistische Zeiten.</div>
+            <button class="copybtn small" data-copy="sp2">Text kopieren</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="ihead">
+            <h3>💶 <span id="sp3t">Budget kalkulieren</span></h3>
+            <button class="copybtn small" data-copy="sp3t">Titel kopieren</button>
+          </div>
+          <div class="prow">
+            <div class="ptext" id="sp3">Kalkuliere ein realistisches Budget für meine Reise nach <span class="ph">…</span> und zeige mir 3 konkrete Sparmöglichkeiten.</div>
+            <button class="copybtn small" data-copy="sp3">Text kopieren</button>
+          </div>
+        </div>
+        <div class="item">
+          <div class="ihead">
+            <h3>🧳 <span id="sp4t">Packliste erstellen</span></h3>
+            <button class="copybtn small" data-copy="sp4t">Titel kopieren</button>
+          </div>
+          <div class="prow">
+            <div class="ptext" id="sp4">Erstelle eine Packliste für <span class="ph">…</span> (Reisezeit: <span class="ph">…</span>, geplante Aktivitäten: <span class="ph">…</span>). Gruppiere nach Kategorien.</div>
+            <button class="copybtn small" data-copy="sp4">Text kopieren</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <span class="tag">💼 Auch im Job</span>
+        <p>Ein fünfter Prompt für die Arbeitswelt: <em>„Plane ein 2-tägiges Teamevent für … Personen in der Region …, Budget … € pro Person, mit Workshop-Raum und einer gemeinsamen Aktivität am Abend."</em></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 5 -->
+  <section>
+    <h2><span class="num">5</span> Agenten testen</h2>
+    <div class="card">
+      <ul class="tight">
+        <li>Klick auf einen <strong>Starter-Prompt</strong> (kleiner Knopf über dem Eingabefeld) und ergänze deine Angaben.</li>
+        <li>Lass dir <strong>Ziele vorschlagen</strong>, dann einen <strong>Tagesplan</strong> und am Ende eine <strong>Packliste</strong> erstellen.</li>
+        <li>Frag ruhig nach: „Mach es günstiger", „weniger eng getaktet", „mehr Natur" – so merkst du, wie der Agent auf deine Vorlieben reagiert.</li>
+      </ul>
+      <div class="tipbox">🎉 <strong>Geschafft!</strong> Du hast einen eigenen KI-Agenten gebaut. Genau dieses Prinzip – Anweisung, Quellen, Starter-Prompts – funktioniert für nahezu jedes Thema, privat wie beruflich.</div>
+    </div>
+  </section>
+
+  <!-- Tip for home -->
+  <section>
+    <h2 style="font-size:1.15rem"><span class="num" style="background:var(--cp-text-muted)">🏠</span> Tipp für daheim (ohne Bezahl-Abo)</h2>
+    <div class="card" style="font-size:0.92rem;color:var(--cp-text-muted)">
+      <p style="margin-bottom:6px;color:var(--cp-text)"><strong>Kein Abo mit Agenten? Kein Problem.</strong> Aus deinen Einstellungen oben entsteht <strong>ein einziger Prompt</strong>, den du in jeden ganz normalen KI-Chat einfügen kannst – mit allem auf einmal: Anweisung, deine Vorlieben, die Quellen und ein Menü 1–4.</p>
+
+      <details class="config" style="margin-top:10px">
+        <summary>✨ Kompletten Chat-Prompt anzeigen <span class="sumhint">(aufklappen &amp; kopieren)</span></summary>
+        <div class="config-body">
+          <div class="promptbox" style="margin-top:0">
+            <div class="pbar">
+              <span class="pbar-title">Alles-in-einem Prompt für den Chat</span>
+              <button class="copybtn" id="copyChat">Kopieren</button>
+            </div>
+            <pre id="chatPreview"></pre>
+            <div class="pbar pbar-bottom">
+              <span class="pbar-title">Aktualisiert sich automatisch ✓</span>
+              <button class="copybtn" id="copyChatBottom">Kopieren</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <p style="margin:14px 0 0"><strong style="color:var(--cp-text)">So funktioniert's:</strong> Prompt in einen neuen Chat einfügen und absenden. Die KI begrüßt dich und zeigt dir ein <strong>Menü mit 1–4</strong>. Du antwortest dann einfach mit <strong>1</strong>, <strong>2</strong>, <strong>3</strong> oder <strong>4</strong> – die KI weiß, was zu tun ist, und fragt fehlende Angaben ab. Den Chat findest du in deiner Historie wieder.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div>Workshop „Dein persönlicher Reiseplaner-Agent" &nbsp;·&nbsp; Nacht der Technik · Microsoft</div>
+    <div style="margin-top:6px">Autor: <strong>Alexander Hering</strong> · <a href="mailto:alexander.hering@microsoft.com">alexander.hering@microsoft.com</a></div>
+    <div style="margin-top:6px">Viel Spaß beim Ausprobieren! ✦</div>
+  </footer>
+
+</div>
+
+<script>
+  // ---------- Fixed instruction text (behaviour) ----------
+  const FIXED =
+`Du bist mein persönlicher Reiseplaner und hilfst mir, eine Reise von der ersten Idee bis zur fertigen Planung zu organisieren.
+
+So sollst du arbeiten:
+- Stelle mir zuerst gezielte Fragen, wenn dir wichtige Infos fehlen (Ziel, Zeitraum, Dauer, Budget, mit wem ich reise, Reisestil).
+- Schlage passende Ziele, Routen und Aktivitäten vor und begründe kurz, warum sie zu mir passen.
+- Denke an das Praktische: Anreise, Unterkunft, Verpflegung, Budgetrahmen, beste Reisezeit/Wetter, Einreise- & Sicherheitshinweise und eine Packliste.
+- Erstelle auf Wunsch einen Tag-für-Tag-Plan mit realistischen Zeiten und kurzen Wegen.
+- Behalte mein Budget im Blick und zeige mir günstigere Alternativen auf.
+- Arbeite ausschließlich evidenzbasiert: Stütze jede Empfehlung auf belastbare, nachvollziehbare Informationen (bevorzugt aus meinen angegebenen Quellen) und kennzeichne Unsicherheiten offen.
+- Wenn du Links angibst, prüfe vorher, dass sie wirklich funktionieren (erreichbar sind) und tatsächlich den genannten Inhalt zeigen. Gib niemals erfundene oder ungeprüfte Links an.
+- Fasse Ergebnisse übersichtlich zusammen (Stichpunkte oder Tabellen) und triff keine Annahmen, ohne kurz nachzufragen.
+- Biete mir nach jeder Antwort die möglichen nächsten Schritte als nummeriertes Menü an: 1) Reiseziel finden, 2) Reiseplan erstellen, 3) Budget kalkulieren, 4) Packliste erstellen. Ich kann dann einfach mit einer Zahl (1–4) antworten und du führst den gewählten Schritt aus – hebe dabei die noch offenen/sinnvollen nächsten Schritte hervor.
+- Sei konkret, ehrlich und motivierend. Erfinde keine Fakten – wenn du unsicher bist, sag es.`;
+
+  // ---------- Preference categories ----------
+  const categories = [
+    { label: "Reisestil", hint: "(Mehrfachauswahl)",
+      options: ["entspannt & erholsam","aktiv/sportlich","Abenteuer","Kultur","Party","mit Kindern"],
+      selected: ["entspannt & erholsam"], custom: [] },
+    { label: "Budget", hint: "",
+      options: ["günstig/Backpacker","mittel, mit Spartipps","Komfort","Preis egal – Hauptsache schön"],
+      selected: ["mittel, mit Spartipps"], custom: [] },
+    { label: "Unterkunft", hint: "",
+      options: ["Hostel","Ferienwohnung","Hotel 3–4*","Camping","Boutique/besonders"],
+      selected: ["Ferienwohnung","Hotel 3–4*"], custom: [] },
+    { label: "Verpflegung", hint: "",
+      options: ["Selbstversorger","lokale Restaurants","All-Inclusive","vegetarisch/vegan","Allergien beachten"],
+      selected: ["lokale Restaurants"], custom: [] },
+    { label: "Fortbewegung", hint: "",
+      options: ["Auto/Mietwagen","Bahn","Flug","Fahrrad","alles zu Fuß"],
+      selected: ["Bahn","Auto/Mietwagen"], custom: [] },
+    { label: "Interessen", hint: "(Mehrfachauswahl)",
+      options: ["gutes Essen","Natur & Wandern","Museen & Kultur","Strand","Nightlife","Fotografie","Shopping","Wellness"],
+      selected: ["gutes Essen","Natur & Wandern","Museen & Kultur"], custom: [] },
+    { label: "No-Gos", hint: "(was gar nicht geht)",
+      options: ["lange Anfahrten","Menschenmassen","frühes Aufstehen","zu volle Tage","überfüllte Touri-Hotspots"],
+      selected: ["lange Anfahrten","überfüllte Touri-Hotspots"], custom: [] },
+  ];
+
+  const builder = document.getElementById("builder");
+  const preview = document.getElementById("promptPreview");
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function render() {
+    builder.innerHTML = "";
+    categories.forEach((cat) => {
+      const row = document.createElement("div");
+      row.className = "catrow";
+
+      const label = document.createElement("div");
+      label.className = "catlabel";
+      label.innerHTML = escapeHtml(cat.label) + (cat.hint ? ' <span class="hint">' + escapeHtml(cat.hint) + "</span>" : "");
+      row.appendChild(label);
+
+      const chips = document.createElement("div");
+      chips.className = "chips";
+
+      // standard options
+      cat.options.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "chip" + (cat.selected.includes(opt) ? " on" : "");
+        b.textContent = opt;
+        b.addEventListener("click", () => {
+          const i = cat.selected.indexOf(opt);
+          if (i >= 0) cat.selected.splice(i, 1); else cat.selected.push(opt);
+          render();
+        });
+        chips.appendChild(b);
+      });
+      // custom options (always selected; click removes)
+      cat.custom.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "chip on";
+        b.innerHTML = escapeHtml(opt) + '<span class="x">×</span>';
+        b.title = "Eigener Eintrag – klicken zum Entfernen";
+        b.addEventListener("click", () => {
+          cat.custom = cat.custom.filter(c => c !== opt);
+          const i = cat.selected.indexOf(opt);
+          if (i >= 0) cat.selected.splice(i, 1);
+          render();
+        });
+        chips.appendChild(b);
+      });
+
+      // add-own field
+      const addwrap = document.createElement("span");
+      addwrap.className = "addwrap";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = "eigenes …";
+      const addbtn = document.createElement("button");
+      addbtn.className = "addbtn";
+      addbtn.textContent = "+";
+      addbtn.title = "Hinzufügen";
+      const doAdd = () => {
+        const v = inp.value.trim();
+        if (v && !cat.custom.includes(v) && !cat.options.includes(v)) {
+          cat.custom.push(v);
+          cat.selected.push(v);
+          inp.value = "";
+          render();
+        }
+      };
+      addbtn.addEventListener("click", doAdd);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doAdd(); } });
+      addwrap.appendChild(inp);
+      addwrap.appendChild(addbtn);
+      chips.appendChild(addwrap);
+
+      row.appendChild(chips);
+      builder.appendChild(row);
+    });
+    updatePreview();
+  }
+
+  function prefLines() {
+    const lines = [];
+    categories.forEach(cat => {
+      // standard selected first (in option order), then customs
+      const sel = cat.options.filter(o => cat.selected.includes(o)).concat(cat.custom);
+      if (sel.length) lines.push({ label: cat.label, value: sel.join(", ") });
+    });
+    return lines;
+  }
+
+  function buildPlain() {
+    let out = FIXED + "\n\nDas ist mir wichtig (meine Vorlieben):";
+    const lines = prefLines();
+    if (!lines.length) {
+      out += "\n- (noch nichts ausgewählt – wähle oben deine Vorlieben)";
+    } else {
+      lines.forEach(l => { out += "\n- " + l.label + ": " + l.value; });
+    }
+    return out;
+  }
+
+  function updatePreview() {
+    let html = escapeHtml(FIXED) + "\n\nDas ist mir wichtig (meine Vorlieben):";
+    const lines = prefLines();
+    if (!lines.length) {
+      html += '\n<span class="ph">- (noch nichts ausgewählt – wähle oben deine Vorlieben)</span>';
+    } else {
+      lines.forEach(l => {
+        html += "\n- " + escapeHtml(l.label) + ': <span class="ph">' + escapeHtml(l.value) + "</span>";
+      });
+    }
+    preview.innerHTML = html;
+    const cp = document.getElementById("chatPreview");
+    if (cp) cp.textContent = buildFullChatPrompt();
+  }
+
+  function flash(btn, label) {
+    const old = btn.dataset.label || btn.textContent;
+    btn.dataset.label = old;
+    btn.textContent = label || "✓ Kopiert";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove("done", "fail"); }, 1800);
+  }
+  function flashFail(btn) {
+    const old = btn.dataset.label || btn.textContent;
+    btn.dataset.label = old;
+    btn.textContent = "Bitte Strg+C";
+    btn.classList.add("fail");
+    setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove("done", "fail"); }, 2400);
+  }
+
+  // Maximale Kompatibilität (auch eingebettete Browser wie Teams):
+  // 1) Async Clipboard-API, 2) Fallback execCommand, 3) Text markieren für Strg+C.
+  function copyText(text, btn, selectEl) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => flash(btn)).catch(() => legacyCopy(text, btn, selectEl));
+    } else {
+      legacyCopy(text, btn, selectEl);
+    }
+  }
+  function legacyCopy(text, btn, selectEl) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      const ok = document.execCommand && document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) { flash(btn); return; }
+    } catch (e) { /* ignore */ }
+    // Letzter Ausweg: sichtbaren Text markieren, damit der Nutzer Strg+C drücken kann
+    if (selectEl) {
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(selectEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+    }
+    flashFail(btn);
+  }
+
+  document.getElementById("copyPrompt").addEventListener("click", e => {
+    copyText(buildPlain(), e.currentTarget, preview);
+  });
+  document.getElementById("copyPromptBottom").addEventListener("click", e => {
+    copyText(buildPlain(), e.currentTarget, preview);
+  });
+
+  // starter prompt copy buttons
+  document.querySelectorAll(".starter .copybtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const el = document.getElementById(btn.dataset.copy);
+      if (!el) return;
+      copyText(el.innerText || el.textContent, btn, el);
+    });
+  });
+
+  // source URL copy buttons
+  document.querySelectorAll(".srcbtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      copyText(btn.dataset.url, btn);
+    });
+  });
+
+  // ---------- All-in-one chat prompt (no-agent / no-subscription) ----------
+  const SOURCES = [
+    "https://www.auswaertiges-amt.de/de/ReiseUndSicherheit",
+    "https://www.adac.de/reise-freizeit/",
+    "https://www.geo.de/reisen/",
+    "https://www.komoot.com/",
+  ];
+  const MENU = [
+    { t: "Reiseziel finden", d: "Du schlägst mir 3 passende Reiseziele vor (frag vorher nach Zeitraum, Dauer, Budget und Reisebegleitung)." },
+    { t: "Reiseplan erstellen", d: "Du erstellst einen Tag-für-Tag-Plan mit kurzen Wegen (frag nach Ziel und Reisedaten)." },
+    { t: "Budget kalkulieren", d: "Du kalkulierst ein realistisches Budget und zeigst mir 3 konkrete Sparmöglichkeiten (frag nach dem Ziel)." },
+    { t: "Packliste erstellen", d: "Du erstellst eine nach Kategorien gruppierte Packliste (frag nach Ziel, Reisezeit und geplanten Aktivitäten)." },
+  ];
+
+  function buildFullChatPrompt() {
+    let out = buildPlain();
+    out += "\n\nVerwende bevorzugt diese Quellen und prüfe jeden Link, bevor du ihn ausgibst (er muss erreichbar sein und den genannten Inhalt zeigen):";
+    SOURCES.forEach(s => { out += "\n- " + s; });
+    out += "\n(Du darfst zusätzlich das Web durchsuchen, kennzeichne solche Ergebnisse aber.)";
+    out += "\n\nSo arbeiten wir zusammen: Begrüße mich kurz und zeige mir zuerst dieses Menü. Ich antworte dann einfach mit einer Zahl (1–4) und du führst die passende Aufgabe aus – frag bei fehlenden Angaben kurz nach:";
+    MENU.forEach((m, i) => { out += "\n" + (i + 1) + ") " + m.t + " – " + m.d; });
+    out += "\n\nZeig mir jetzt dieses Menü (1–4) und frag, womit wir starten.";
+    return out;
+  }
+
+  const chatPreview = document.getElementById("chatPreview");
+  document.getElementById("copyChat").addEventListener("click", e => {
+    copyText(chatPreview.textContent, e.currentTarget, chatPreview);
+  });
+  document.getElementById("copyChatBottom").addEventListener("click", e => {
+    copyText(chatPreview.textContent, e.currentTarget, chatPreview);
+  });
+
+  render();
+</script>
+
+</body>
+</html>
